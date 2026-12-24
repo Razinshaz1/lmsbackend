@@ -4,24 +4,24 @@ import mysql, { PoolOptions } from 'mysql2/promise';
 import { env } from './env';
 
 function buildSslConfig(): PoolOptions['ssl'] | undefined {
-  if (!env.DB_SSL) {
+  if (process.env.DB_SSL === 'false') {
     return undefined;
   }
 
-  let ca: string | undefined;
-
   if (env.DB_CA_CERT && env.DB_CA_CERT.trim().length > 0) {
-    ca = env.DB_CA_CERT.replace(/\\n/g, '\n');
-  } else if (env.DB_SSL_CA_PATH && env.DB_SSL_CA_PATH.trim().length > 0) {
-    const resolvedPath = path.resolve(env.DB_SSL_CA_PATH);
-    ca = fs.readFileSync(resolvedPath, 'utf8');
+    return {
+      ca: env.DB_CA_CERT.replace(/\\n/g, '\n'),
+    };
   }
 
-  return {
-    ca,
-    minVersion: 'TLSv1.2',
-    rejectUnauthorized: env.DB_SSL_REJECT_UNAUTHORIZED,
-  };
+  if (env.DB_SSL_CA_PATH && env.DB_SSL_CA_PATH.trim().length > 0) {
+    const resolvedPath = path.resolve(env.DB_SSL_CA_PATH);
+    return {
+      ca: fs.readFileSync(resolvedPath, 'utf8'),
+    };
+  }
+
+  return { rejectUnauthorized: false };
 }
 
 export const pool = mysql.createPool({

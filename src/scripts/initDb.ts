@@ -14,29 +14,24 @@ function getRequiredEnv(name: string): string {
 }
 
 function buildSslConfig(): ConnectionOptions['ssl'] | undefined {
-  // Default to TLS enabled for Aiven MySQL unless explicitly disabled
-  const rawSsl = process.env.DB_SSL?.trim().toLowerCase();
-  if (rawSsl === 'false' || rawSsl === '0') {
+  if (process.env.DB_SSL === 'false') {
     return undefined;
   }
 
-  let ca: string | undefined;
-
   if (process.env.DB_CA_CERT && process.env.DB_CA_CERT.trim().length > 0) {
-    ca = process.env.DB_CA_CERT.replace(/\\n/g, '\n');
-  } else if (process.env.DB_SSL_CA_PATH && process.env.DB_SSL_CA_PATH.trim().length > 0) {
-    const resolvedPath = path.resolve(process.env.DB_SSL_CA_PATH);
-    ca = fs.readFileSync(resolvedPath, 'utf8');
+    return {
+      ca: process.env.DB_CA_CERT.replace(/\\n/g, '\n'),
+    };
   }
 
-  const rawReject = process.env.DB_SSL_REJECT_UNAUTHORIZED?.trim().toLowerCase();
-  const rejectUnauthorized = rawReject !== 'false' && rawReject !== '0';
+  if (process.env.DB_SSL_CA_PATH && process.env.DB_SSL_CA_PATH.trim().length > 0) {
+    const resolvedPath = path.resolve(process.env.DB_SSL_CA_PATH);
+    return {
+      ca: fs.readFileSync(resolvedPath, 'utf8'),
+    };
+  }
 
-  return {
-    ca,
-    minVersion: 'TLSv1.2',
-    rejectUnauthorized,
-  };
+  return { rejectUnauthorized: false };
 }
 
 async function initDb(): Promise<void> {
@@ -65,13 +60,18 @@ async function initDb(): Promise<void> {
     port,
     user,
     password,
-    database,
     ssl,
     multipleStatements: true,
     timezone: 'Z',
   });
 
   try {
+    const escapedDb = mysql.escapeId(database);
+    await connection.query(
+      `CREATE DATABASE IF NOT EXISTS ${escapedDb} CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`
+    );
+    await connection.query(`USE ${escapedDb}`);
+
     console.log('[db:init] Running schema.sql...');
     await connection.query(schemaSql);
     console.log('[db:init] Schema applied successfully.');
