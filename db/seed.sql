@@ -12,7 +12,7 @@ VALUES
     'Java Full Stack Fundamentals',
     'java-full-stack-fundamentals',
     'Master core Java syntax, object-oriented programming, and Spring Boot backend development step by step with curated, sequential video lessons.',
-    'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
+    '/images/java-cover.png',
     1
   ),
   (
@@ -20,7 +20,7 @@ VALUES
     'React & Next.js Mastery',
     'react-nextjs-mastery',
     'Go from React hooks and component architecture to modern Next.js App Router applications styled cleanly with Tailwind CSS.',
-    'https://images.unsplash.com/photo-1593062096033-9a26b09da705?auto=format&fit=crop&w=1200&q=80',
+    '/images/react-cover.png',
     1
   )
 ON DUPLICATE KEY UPDATE
